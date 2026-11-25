@@ -116,9 +116,9 @@
                   :label="(value: string) => value"
                   label-position="bottom"
                   :min="0"
-                  :max="500"
+                  :max="800"
                   :step="1"
-                  :default-value="[0, 500]"
+                  :default-value="[0, 800]"
                 />
               </FormControl>
             </FormItem>
