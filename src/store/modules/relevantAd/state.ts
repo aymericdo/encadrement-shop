@@ -6,10 +6,10 @@ import { RelevantAdState } from "./state-types";
 import { RootState } from "@/store/types";
 
 export const initialFilters = {
-  surfaceValue: [9, 100],
-  roomValue: [1, 6],
-  priceValue: [200, 3500],
-  exceedingValue: [0, 800],
+  surfaceValue: [] as number[],
+  roomValue: [] as number[],
+  priceValue: [] as number[],
+  exceedingValue: [] as number[],
   furnishedValue: "all",
   cityValue: "all",
   isHouseValue: null,

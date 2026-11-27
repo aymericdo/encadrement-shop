@@ -3,6 +3,7 @@ import { MutationTree } from "vuex";
 import { RelevantAdMutationType } from "./mutation-types";
 import { initialFilters } from "./state";
 import { RelevantAdState } from "./state-types";
+import { normalizeRangeFilters } from "./range-filters";
 
 export const mutations: MutationTree<RelevantAdState> = {
   [RelevantAdMutationType.AddRelevantAds](state, payload: RelevantAd[]) {
@@ -28,8 +29,12 @@ export const mutations: MutationTree<RelevantAdState> = {
     state.currentPage = 0;
     state.currentFilters = {
       ...payload,
+      ...normalizeRangeFilters(payload),
       isLegal: state.currentFilters.isLegal,
     };
+    if (state.currentFilters.isLegal) {
+      delete state.currentFilters.exceedingValue;
+    }
   },
   [RelevantAdMutationType.SetTotalPages](state, payload) {
     state.totalPages = payload;
@@ -78,11 +83,13 @@ export const mutations: MutationTree<RelevantAdState> = {
     state.initialFilters = {
       exceedingValue: initialFilters.exceedingValue,
       ...payload,
+      ...normalizeRangeFilters(payload),
       isLegal: state.initialFilters.isLegal,
     };
     state.currentFilters = {
       exceedingValue: initialFilters.exceedingValue,
       ...payload,
+      ...normalizeRangeFilters(payload),
       isLegal: state.currentFilters.isLegal,
     };
   },

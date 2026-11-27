@@ -91,16 +91,21 @@
 
         <FormField v-slot="{ componentField }" name="price">
           <FormItem class="pb-4">
-            <FormLabel>Loyer (€)</FormLabel>
+            <FormLabel>
+              Loyer (€)
+              <span v-if="isFullRange(form.values.price, RANGE_LIMITS.priceValue)">
+                — Tous les loyers
+              </span>
+            </FormLabel>
             <FormControl>
               <DualRangeSlider
                 v-bind="componentField"
                 :label="(value: string) => value"
                 label-position="bottom"
-                :min="200"
-                :max="3500"
+                :min="RANGE_LIMITS.priceValue[0]"
+                :max="RANGE_LIMITS.priceValue[1]"
                 :step="1"
-                :default-value="[200, 3500]"
+                :default-value="RANGE_LIMITS.priceValue"
               />
             </FormControl>
           </FormItem>
@@ -109,16 +114,21 @@
         <div v-show="isDarkMode">
           <FormField v-slot="{ componentField }" name="exceeding">
             <FormItem class="pb-4">
-              <FormLabel>Dépassement 😈 (€)</FormLabel>
+              <FormLabel>
+                Dépassement 😈 (€)
+                <span v-if="isFullRange(form.values.exceeding, RANGE_LIMITS.exceedingValue)">
+                  — Tous les dépassements
+                </span>
+              </FormLabel>
               <FormControl>
                 <DualRangeSlider
                   v-bind="componentField"
                   :label="(value: string) => value"
                   label-position="bottom"
-                  :min="0"
-                  :max="800"
+                  :min="RANGE_LIMITS.exceedingValue[0]"
+                  :max="RANGE_LIMITS.exceedingValue[1]"
                   :step="1"
-                  :default-value="[0, 800]"
+                  :default-value="RANGE_LIMITS.exceedingValue"
                 />
               </FormControl>
             </FormItem>
@@ -127,16 +137,21 @@
 
         <FormField v-slot="{ componentField }" name="surface">
           <FormItem class="pb-4">
-            <FormLabel>Surface (m²)</FormLabel>
+            <FormLabel>
+              Surface (m²)
+              <span v-if="isFullRange(form.values.surface, RANGE_LIMITS.surfaceValue)">
+                — Toutes les surfaces
+              </span>
+            </FormLabel>
             <FormControl>
               <DualRangeSlider
                 v-bind="componentField"
                 :label="(value: string) => value"
                 label-position="bottom"
-                :min="9"
-                :max="100"
+                :min="RANGE_LIMITS.surfaceValue[0]"
+                :max="RANGE_LIMITS.surfaceValue[1]"
                 :step="1"
-                :default-value="[9, 100]"
+                :default-value="RANGE_LIMITS.surfaceValue"
               />
             </FormControl>
           </FormItem>
@@ -144,16 +159,21 @@
 
         <FormField v-slot="{ componentField }" name="rooms">
           <FormItem class="pb-4">
-            <FormLabel>Nombre de pièce(s)</FormLabel>
+            <FormLabel>
+              Nombre de pièce(s)
+              <span v-if="isFullRange(form.values.rooms, RANGE_LIMITS.roomValue)">
+                — Toutes les pièces
+              </span>
+            </FormLabel>
             <FormControl>
               <DualRangeSlider
                 v-bind="componentField"
                 :label="(value: string) => value"
                 label-position="bottom"
-                :min="1"
-                :max="6"
+                :min="RANGE_LIMITS.roomValue[0]"
+                :max="RANGE_LIMITS.roomValue[1]"
                 :step="1"
-                :default-value="[1, 6]"
+                :default-value="RANGE_LIMITS.roomValue"
               />
             </FormControl>
           </FormItem>
@@ -268,6 +288,7 @@ import { computed, ref, toRefs, watch } from "vue";
 import "@vueform/slider/themes/default.css";
 import store from "@/store";
 import { CityElement } from "@/store/modules/relevantAd/state-types";
+import { isFullRange, RANGE_LIMITS } from "@/store/modules/relevantAd/range-filters";
 
 const props = defineProps({
   filtersCount: {
@@ -307,10 +328,10 @@ const formSchema = toTypedSchema(
 );
 
 const initialValues: FiltersOptionsFormInterface = {
-  surface: options.value.surfaceValue,
-  rooms: options.value.roomValue,
-  price: options.value.priceValue,
-  exceeding: options.value.exceedingValue,
+  surface: options.value.surfaceValue?.length ? options.value.surfaceValue : [...RANGE_LIMITS.surfaceValue],
+  rooms: options.value.roomValue?.length ? options.value.roomValue : [...RANGE_LIMITS.roomValue],
+  price: options.value.priceValue?.length ? options.value.priceValue : [...RANGE_LIMITS.priceValue],
+  exceeding: options.value.exceedingValue?.length ? options.value.exceedingValue : [...RANGE_LIMITS.exceedingValue],
   furnished: options.value.furnishedValue,
   city: options.value.cityValue,
   house: options.value.isHouseValue || '0',

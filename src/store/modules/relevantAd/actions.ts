@@ -47,6 +47,7 @@ const fetchData = (
 
   const strOptions: string = fields.map((key) => {
     if (!filters[key] && filters[key] !== false) return null;
+    if (Array.isArray(filters[key]) && !(filters[key] as number[]).length) return null;
     return (key === 'cityValue' ? 'cityValue2' : key) + "=" + filters[key];
   })
   .filter(Boolean)
@@ -110,13 +111,9 @@ export const actions: ActionTree<RelevantAdState, RootState> = {
       filters: FilterState;
     }
   ) {
-    const options = {
-      filters: payload.filters,
-    };
+    commit(RelevantAdMutationType.SetFilters, payload.filters);
 
-    commit(RelevantAdMutationType.SetFilters, options.filters);
-
-    fetchData(options, commit, (payload: RelevantAd[]) => {
+    fetchData({ filters: getters.getCurrentFilters }, commit, (payload: RelevantAd[]) => {
       fetchDataUntilTheEnd(getters, dispatch);
       commit(RelevantAdMutationType.SetRelevantAds, payload);
     });
