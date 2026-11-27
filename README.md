@@ -24,6 +24,13 @@ npm run build
 npm run typecheck
 ```
 
+### Runs unit tests
+
+```
+npm test
+npm run test:watch
+```
+
 ### Lints and fixes files
 
 ```

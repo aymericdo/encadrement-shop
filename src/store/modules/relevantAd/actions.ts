@@ -5,74 +5,71 @@ import { RelevantAdActionTypes } from "./action-types";
 import { RelevantAdMutationType } from "./mutation-types";
 import { RootState } from "@/store/types";
 import { RelevantAd } from "@/store/modules/relevantAd/interfaces";
-
-const PER_PAGE = 20;
+import { buildFiltersQuery, computeTotalPages, PER_PAGE } from "./params";
 
 interface CallbackSkeleton {
   (payload: RelevantAd[]): void;
 }
 
-const fetchData = (
+// identifie la requête la plus récente : les réponses obsolètes sont ignorées
+let latestRequestId = 0;
+
+const fetchData = async (
   payload: {
     page?: number;
-    filters: {
-      surfaceValue: number[];
-      roomValue: number[];
-      priceValue: number[];
-      exceedingValue?: number[];
-      furnishedValue: string;
-      cityValue: string;
-      isLegal: boolean;
-    };
+    filters: FilterState;
   },
   commit: Commit,
   callback: CallbackSkeleton
 ) => {
   const page = payload.page && payload.page > 0 ? payload.page : 0;
-  const filters: {
-    surfaceValue: number[];
-    roomValue: number[];
-    priceValue: number[];
-    exceedingValue?: number[];
-    furnishedValue: string;
-    cityValue: string;
-    isLegal: boolean;
-  } = payload.filters;
+  const filters = { ...payload.filters };
 
   if (filters.isLegal) {
     delete filters.exceedingValue;
   }
 
-  const fields = Object.keys(filters) as (keyof typeof filters)[]
+  const query = buildFiltersQuery(filters);
+  const requestId = ++latestRequestId;
 
-  const strOptions: string = fields.map((key) => {
-    if (!filters[key] && filters[key] !== false) return null;
-    if (Array.isArray(filters[key]) && !(filters[key] as number[]).length) return null;
-    return (key === 'cityValue' ? 'cityValue2' : key) + "=" + filters[key];
-  })
-  .filter(Boolean)
-  .join("&");
+  commit(RelevantAdMutationType.StartLoading);
 
   try {
-    commit(RelevantAdMutationType.StartLoading);
-    setTimeout(async () => {
-      const response = await fetch(`${domain}shop?page=${page}&perPage=${PER_PAGE}&${strOptions}`);
+    // délai volontaire pour laisser le loader s'afficher
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    if (requestId !== latestRequestId) return;
 
-      const payload: RelevantAd[] = await response.json();
-      const headers = response.headers;
-      const totalCount: string = headers.get("x-total-count") || '';
-      commit(RelevantAdMutationType.StopLoading);
-      commit(
-        RelevantAdMutationType.SetTotalPages,
-        Math.ceil(parseInt(totalCount) || 0 / PER_PAGE)
-      );
-      callback(payload);
-      // I'm a fucking asshole ↓
-    }, 200);
+    const response = await fetch(
+      `${domain}shop?page=${page}&perPage=${PER_PAGE}&${query}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`Réponse inattendue de l'API (${response.status})`);
+    }
+
+    const ads: unknown = await response.json();
+
+    if (!Array.isArray(ads)) {
+      throw new TypeError("L'API n'a pas renvoyé une liste d'annonces");
+    }
+
+    if (requestId !== latestRequestId) return;
+
+    commit(
+      RelevantAdMutationType.SetTotalPages,
+      computeTotalPages(response.headers.get("x-total-count"))
+    );
+    callback(ads as RelevantAd[]);
   } catch (error) {
-    console.log(error);
-    commit(RelevantAdMutationType.AddError);
-    commit(RelevantAdMutationType.StopLoading);
+    console.error(error);
+
+    if (requestId === latestRequestId) {
+      commit(RelevantAdMutationType.AddError);
+    }
+  } finally {
+    if (requestId === latestRequestId) {
+      commit(RelevantAdMutationType.StopLoading);
+    }
   }
 };
 

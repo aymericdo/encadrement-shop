@@ -10,7 +10,7 @@
         />
         <l-geo-json
           v-for="geojson of geojsons"
-          :key="geojson.id"
+          :key="geojson.city"
           :geojson="geojson.data"
         />
         <template v-for="ad of relevantAds" :key="ad._id">
@@ -34,7 +34,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, Ref, ref, watchEffect } from "vue";
+  import { computed, Ref, ref, watch, watchEffect } from "vue";
   import { LMap, LGeoJson, LTileLayer, LMarker, LPopup } from "@vue-leaflet/vue-leaflet";
   import BounceLoader from "vue-spinner/src/BounceLoader.vue";
   import MapPopup from "@/components/map/MapPopup.vue";
@@ -83,8 +83,15 @@
     () => store.getters[`${namespace}/getCurrentFilters`]
   );
 
-  const getPosAd = (ad: RelevantAd) => {
-    return ad.latitude && ad.latitude ? [ad.latitude, ad.longitude] : null;
+  const getPosAd = (ad: RelevantAd): [number, number] | null => {
+    if (!ad.latitude || !ad.longitude) return null;
+
+    const latitude = Number(ad.latitude);
+    const longitude = Number(ad.longitude);
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+
+    return [latitude, longitude];
   };
 
   watchEffect(
@@ -96,9 +103,17 @@
       ) {
         const opt = { ...filtersOptions.value };
         const globalView = (opt.cityValue as string) === "all";
-        center.value = globalView
-          ? FRANCE_POSITION
+        const cityPosition = globalView
+          ? undefined
           : coordinatesByMainCity.value[opt.cityValue as string];
+
+        if (!globalView && !cityPosition) {
+          center.value = FRANCE_POSITION;
+          zoom.value = FRANCE_ZOOM;
+          return;
+        }
+
+        center.value = cityPosition ?? FRANCE_POSITION;
         setTimeout(() => {
           zoom.value = globalView ? FRANCE_ZOOM : CITY_ZOOM;
         }, 250);
@@ -109,24 +124,43 @@
     }
   );
 
-  watchEffect(
-    () => {
-      if (mainCityList.value) {
-        const currentMainCityList = [...mainCityList.value];
+  watch(
+    mainCityList,
+    async (cities: string[]) => {
+      if (!cities?.length) {
+        geojsons.value = [];
+        return;
+      }
 
-        currentMainCityList.forEach(
-          async (mainCity: string, index: number) => {
-            const response = await fetch(`${domain}districts/geojson/${mainCity}`);
-            geojsons.value.push({
+      const loadedGeojsons = await Promise.all(
+        cities.map(async (mainCity: string, index: number) => {
+          try {
+            const response = await fetch(
+              `${domain}districts/geojson/${encodeURIComponent(mainCity)}`
+            );
+
+            if (!response.ok) return null;
+
+            return {
               id: index,
               data: await response.json(),
               city: mainCity,
-            });
+            };
+          } catch (error) {
+            console.error(error);
+
+            return null;
           }
-        );
-      }
+        })
+      );
+
+      geojsons.value = loadedGeojsons.filter(
+        (geojson): geojson is { id: number; data: unknown; city: string } =>
+          geojson !== null
+      );
     },
     {
+      immediate: true,
       flush: "post",
     }
   );

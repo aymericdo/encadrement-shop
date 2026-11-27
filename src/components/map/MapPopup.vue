@@ -20,7 +20,7 @@
   } = toRefs(props);
 </script>
 
-<style lang="scss" setup>
+<style lang="scss">
 .leaflet-popup-content {
   margin: 0 !important;
 }

@@ -44,14 +44,18 @@
   import Dropfilters from "@/components/DropfiltersItem.vue";
   import { initialFilters } from "@/store/modules/relevantAd/state";
   import { RelevantAdActionTypes } from "@/store/modules/relevantAd/action-types";
+  import type { FilterState } from "@/store/modules/relevantAd/state-types";
   import { useStore } from "vuex";
   import { useRoute } from "vue-router";
+  import type { LocationQuery } from "vue-router";
   import Toggle from '@vueform/toggle'
   import router from "@/router";
-  
+
   import "@vueform/toggle/themes/default.css";
 
   const namespace = "relevantAd";
+
+  const RANGE_QUERY_KEYS = ["surfaceValue", "roomValue", "priceValue", "exceedingValue"] as const;
 
   const store = useStore();
   const route = useRoute();
@@ -64,7 +68,7 @@
 
   const isMapMode = computed(() => store.getters[`relevantAd/getIsMapMode`]);
 
-  const filtersOptions = computed(
+  const filtersOptions = computed<FilterState>(
     () => store.getters[`${namespace}/getCurrentFilters`]
   );
 
@@ -72,29 +76,61 @@
     () => store.getters[`${namespace}/getFiltersCount`]
   );
 
+  const normalizedQuery = (query: Record<string, unknown>): string =>
+    JSON.stringify(
+      Object.entries(query)
+        .flatMap(([key, value]) => {
+          if (value === null || value === undefined || value === "") return [];
+
+          const values = (Array.isArray(value) ? value : [value]).map(String);
+
+          return values.length ? [[key, values.join(",")] as [string, string]] : [];
+        })
+        .sort(([a], [b]) => a.localeCompare(b))
+    );
+
   watchEffect(
     () => {
-      const opt = { ...filtersOptions.value };
+      const { isLegal, ...query } = filtersOptions.value;
+      const isDark = isLegal === false;
+      const name = isDark
+        ? (isMapMode.value ? "DarkMap" : "DarkList")
+        : (isMapMode.value ? "HomeMap" : "HomeList");
 
-      const isDark = !opt.isLegal;
-      delete opt.isLegal;
-
-      if (isDark) {
-        router.push({
-          name: isMapMode.value ? "DarkMap" : "DarkList",
-          query: opt,
-        });
-      } else {
-        router.push({
-          name: isMapMode.value ? "HomeMap" : "HomeList",
-          query: opt,
-        });
+      // évite les navigations redondantes et ne pollue pas l'historique
+      if (
+        route.name?.toString() === name &&
+        normalizedQuery(route.query) === normalizedQuery(query)
+      ) {
+        return;
       }
+
+      router.replace({ name, query });
     },
     {
       flush: "post",
     }
   );
+
+  const parseQueryFilters = (query: LocationQuery): Partial<FilterState> =>
+    Object.entries(query).reduce<Partial<FilterState>>((filters, [key, value]) => {
+      if (value === null || value === undefined) return filters;
+
+      if ((RANGE_QUERY_KEYS as readonly string[]).includes(key)) {
+        const values = (Array.isArray(value) ? value : [value])
+          .map((item) => Number(item))
+          .filter((item) => Number.isFinite(item));
+
+        filters[key as (typeof RANGE_QUERY_KEYS)[number]] = values;
+      } else if (key === "isHouseValue") {
+        const isHouse = Number(value);
+        filters.isHouseValue = Number.isFinite(isHouse) ? isHouse : null;
+      } else if (key === "furnishedValue" || key === "cityValue") {
+        filters[key] = String(value);
+      }
+
+      return filters;
+    }, {});
 
   onMounted(() => {
     store.dispatch(`${namespace}/${RelevantAdActionTypes.FetchingCities}`);
@@ -102,15 +138,7 @@
     if (Object.keys(route.query).length > 0) {
       store.dispatch(
         `${namespace}/${RelevantAdActionTypes.SetDefaultFilter}`,
-        Object.keys(route.query).reduce((prev, key) => {
-          if (['exceedingValue', 'surfaceValue', 'roomValue', 'priceValue'].includes(key)) {
-            prev[key] = (route.query[key] as string[]).map((val: string) => +val);
-          } else {
-            prev[key] = route.query[key] as string;
-          }
-
-          return prev;
-        }, {} as { [key: string]: (number[] | string) }),
+        parseQueryFilters(route.query),
       );
     }
 
@@ -143,15 +171,7 @@
   };
 
   const changeFilters = (
-    filtersOptions: {
-      surfaceValue: number[];
-      roomValue: number[];
-      priceValue: number[];
-      exceedingValue: number[];
-      furnishedValue: string;
-      cityValue: string;
-      isHouseValue: string;
-    } | null
+    filtersOptions: Partial<FilterState> | null
   ) => {
     if (filtersOptions) {
       store.dispatch(`${namespace}/${RelevantAdActionTypes.SetNewFilters}`, {

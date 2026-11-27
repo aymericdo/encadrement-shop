@@ -2,6 +2,33 @@ import { GetterTree } from "vuex";
 import { CityElement, FilterState, RelevantAdState } from "./state-types";
 import { RelevantAd } from "@/store/modules/relevantAd/interfaces";
 import { RootState } from "@/store/types";
+import { cloneFilters } from "./filters";
+
+const RANGE_FILTER_KEYS: (keyof FilterState)[] = [
+  "surfaceValue",
+  "roomValue",
+  "priceValue",
+  "exceedingValue",
+];
+
+// les plages supprimées (changement de mode) valent une plage vide
+const isSameFilterValue = (
+  key: keyof FilterState,
+  a: unknown,
+  b: unknown
+): boolean => {
+  if (RANGE_FILTER_KEYS.includes(key)) {
+    const left = Array.isArray(a) ? a : [];
+    const right = Array.isArray(b) ? b : [];
+
+    return (
+      left.length === right.length &&
+      left.every((value, index) => value === right[index])
+    );
+  }
+
+  return a === b;
+};
 
 export const getters: GetterTree<RelevantAdState, RootState> = {
   getRelevantAds(state: RelevantAdState): RelevantAd[] {
@@ -12,16 +39,8 @@ export const getters: GetterTree<RelevantAdState, RootState> = {
     const { currentPage } = state;
     return currentPage;
   },
-  getCurrentFilters(state: RelevantAdState): {
-    surfaceValue: number[];
-    roomValue: number[];
-    priceValue: number[];
-    exceedingValue?: number[];
-    furnishedValue: string;
-    cityValue: string;
-  } {
-    const { currentFilters } = state;
-    return { ...currentFilters };
+  getCurrentFilters(state: RelevantAdState): FilterState {
+    return cloneFilters(state.currentFilters);
   },
   getIsLoading(state: RelevantAdState): boolean {
     const { loading } = state;
@@ -61,17 +80,11 @@ export const getters: GetterTree<RelevantAdState, RootState> = {
       return prev;
     }, [] as string[]);
   },
-  getFiltersCount(state: RelevantAdState): number | null {
+  getFiltersCount(state: RelevantAdState): number {
     const { currentFilters, initialFilters } = state;
-    let cpt = 0;
-    (Object.keys(currentFilters) as (keyof FilterState)[]).forEach((key) => {
-      if (
-        JSON.stringify(currentFilters[key]) !==
-        JSON.stringify(initialFilters[key])
-      ) {
-        cpt += 1;
-      }
-    });
-    return cpt;
+
+    return (Object.keys(initialFilters) as (keyof FilterState)[]).filter(
+      (key) => !isSameFilterValue(key, currentFilters[key], initialFilters[key])
+    ).length;
   },
 };

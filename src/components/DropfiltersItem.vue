@@ -12,9 +12,9 @@
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent class="w-screen md:absolute md:w-80 lg:w-96">
-      <form class="p-4 space-y-6" @submit="onSubmit">
+      <form class="p-5 space-y-6" @submit="onSubmit">
         <FormField name="city">
-          <FormItem>
+          <FormItem class="space-y-3">
             <FormLabel>Ville</FormLabel>
             <Popover v-model:open="isCityPopoverOpen">
               <PopoverTrigger as-child>
@@ -41,7 +41,7 @@
                   width: 'var(--reka-popover-trigger-width)',
                 }"
               >
-                <Command @update:model-value="handleSelectCity">
+                <Command>
                   <CommandInput
                     class="h-9"
                     placeholder="Rechercher une ville..."
@@ -90,7 +90,7 @@
         </FormField>
 
         <FormField v-slot="{ componentField }" name="price">
-          <FormItem class="pb-4">
+          <FormItem class="space-y-3 pb-4">
             <FormLabel>
               Loyer (€)
               <span v-if="isFullRange(form.values.price, RANGE_LIMITS.priceValue)">
@@ -113,7 +113,7 @@
 
         <div v-show="isDarkMode">
           <FormField v-slot="{ componentField }" name="exceeding">
-            <FormItem class="pb-4">
+            <FormItem class="space-y-3 pb-4">
               <FormLabel>
                 Dépassement 😈 (€)
                 <span v-if="isFullRange(form.values.exceeding, RANGE_LIMITS.exceedingValue)">
@@ -136,7 +136,7 @@
         </div>
 
         <FormField v-slot="{ componentField }" name="surface">
-          <FormItem class="pb-4">
+          <FormItem class="space-y-3 pb-4">
             <FormLabel>
               Surface (m²)
               <span v-if="isFullRange(form.values.surface, RANGE_LIMITS.surfaceValue)">
@@ -158,7 +158,7 @@
         </FormField>
 
         <FormField v-slot="{ componentField }" name="rooms">
-          <FormItem class="pb-4">
+          <FormItem class="space-y-3 pb-4">
             <FormLabel>
               Nombre de pièce(s)
               <span v-if="isFullRange(form.values.rooms, RANGE_LIMITS.roomValue)">
@@ -180,7 +180,7 @@
         </FormField>
 
         <FormField v-slot="{ componentField }" name="furnished">
-          <FormItem>
+          <FormItem class="space-y-3">
             <FormLabel>Meublé</FormLabel>
             <Select v-bind="componentField">
               <SelectTrigger>
@@ -204,7 +204,7 @@
             v-slot="{ componentField }"
             name="house"
           >
-            <FormItem>
+            <FormItem class="space-y-3">
               <FormLabel>Maison</FormLabel>
 
               <Select
@@ -284,7 +284,6 @@ import {
 } from "@/shadcn/ui/select";
 import { useForm } from "vee-validate";
 import { computed, ref, toRefs, watch } from "vue";
-import type { AcceptableValue } from "reka-ui";
 
 import "@vueform/slider/themes/default.css";
 import store from "@/store";
@@ -314,8 +313,6 @@ const isDarkMode = computed(
   () => store.getters[`relevantAd/getIsDarkMode`]
 );
 
-const hasHouse = ref(false);
-
 const formSchema = toTypedSchema(
   z.object({
     surface: z.number().array(),
@@ -335,12 +332,20 @@ const initialValues: FiltersOptionsFormInterface = {
   exceeding: options.value.exceedingValue?.length ? options.value.exceedingValue : [...RANGE_LIMITS.exceedingValue],
   furnished: options.value.furnishedValue,
   city: options.value.cityValue,
-  house: options.value.isHouseValue || '0',
+  house: options.value.isHouseValue === 1 ? '1' : '0',
 };
 
 const form = useForm({
   initialValues,
   validationSchema: formSchema,
+});
+
+const hasHouse = computed(() => {
+  const city = form.values.city;
+
+  if (!city || city === "all") return true;
+
+  return Boolean(cityList.value?.[city]?.hasHouse);
 });
 
 const cityDropdownOptions = ref<{ groupBy: string; options: { value: string, label: string }[] }[]>([]);
@@ -425,17 +430,9 @@ const setCityDropdownOptions = (currentCityList: { [city: string]: CityElement }
   }, [] as { groupBy: string; options: { value: string, label: string }[] }[]);
 };
 
-const handleSelectCity = async (value: AcceptableValue) => {
-  const city = String(value);
-  hasHouse.value = city === 'all' ? true : cityList.value![city].hasHouse;
-
-  if (form.values.house === null) {
-    form.setFieldValue('house', '0');
-  }
-};
-
 const onReset = () => {
   isOpen.value = false;
+  isCityPopoverOpen.value = false;
   currentFormValues.value = { ...initialValues };
 
   emits("onReset");
@@ -452,7 +449,10 @@ const onSubmit = form.handleSubmit((values) => {
     priceValue: values.price,
     exceedingValue: values.exceeding,
     cityValue: values.city,
-    houseValue: values.house,
+    isHouseValue:
+      values.house === null || values.house === undefined
+        ? null
+        : Number(values.house),
   });
 });
 </script>

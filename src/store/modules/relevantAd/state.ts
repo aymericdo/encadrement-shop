@@ -4,37 +4,27 @@ import { actions } from "./actions";
 import { mutations } from "./mutations";
 import { RelevantAdState } from "./state-types";
 import { RootState } from "@/store/types";
+import { cloneFilters, initialFilters } from "./filters";
 
-export const initialFilters = {
-  surfaceValue: [] as number[],
-  roomValue: [] as number[],
-  priceValue: [] as number[],
-  exceedingValue: [] as number[],
-  furnishedValue: "all",
-  cityValue: "all",
-  isHouseValue: null,
-  isLegal: true,
-};
+export { initialFilters };
 
-export const state: RelevantAdState = {
+export const createState = (): RelevantAdState => ({
   relevantAdList: [],
   loading: false,
   error: false,
   mapMode: false,
   currentPage: 0,
-  initialFilters,
-  currentFilters: {
-    ...initialFilters,
-  },
+  initialFilters: cloneFilters(initialFilters),
+  currentFilters: cloneFilters(initialFilters),
   totalPages: null,
   cities: null,
-};
+});
 
 const namespaced = true;
 
 export const relevantAd: Module<RelevantAdState, RootState> = {
   namespaced,
-  state,
+  state: createState,
   getters,
   actions,
   mutations,

@@ -44,7 +44,7 @@
   const listPageRef: Ref<HTMLDivElement | null> = ref(null);
 
   const page = computed(() => store.getters[`${namespace}/getCurrentPage`]);
-  const totalPages = computed(
+  const totalPages = computed<number | null>(
     () => store.getters[`${namespace}/getTotalPages`]
   );
 
@@ -60,21 +60,36 @@
     () => store.getters[`${namespace}/getRelevantAds`]
   );
 
+  const isFetchingNextPage = ref(false);
+
   const handleScroll = () => {
+    const totalPagesCount = totalPages.value;
+
     if (
-      !isLoading.value &&
-      page.value + 1 < totalPages.value &&
-      window.scrollY + window.outerHeight >=
-        (listPageRef.value as HTMLDivElement).clientHeight
+      isLoading.value ||
+      isFetchingNextPage.value ||
+      totalPagesCount === null ||
+      page.value + 1 >= totalPagesCount
     ) {
-      store.dispatch(`${namespace}/${RelevantAdActionTypes.SetNewPage}`, {
-        page: page.value + 1,
-      });
+      return;
     }
+
+    const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+
+    if (scrollTop + clientHeight < scrollHeight - 200) return;
+
+    isFetchingNextPage.value = true;
+    store
+      .dispatch(`${namespace}/${RelevantAdActionTypes.SetNewPage}`, {
+        page: page.value + 1,
+      })
+      .finally(() => {
+        isFetchingNextPage.value = false;
+      });
   };
 
   onMounted(() => {
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
   });
 
   onUnmounted(() => {

@@ -29,7 +29,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { toRefs } from "vue";
+  import { computed, toRefs } from "vue";
   import { RelevantAd } from "@/store/modules/relevantAd/interfaces";
 
   const glob = import.meta.glob<{ default: string }>('@/assets/images/*-img.png', { eager: true })
@@ -57,9 +57,17 @@
     isFromMap,
   } = toRefs(props);
 
-  const website: string = ad.value?.website || ''
-  const imagePath = images.find((image) => image.includes(website)) || images.find((image) => image.includes('default-img'))
-  console.log(images)
+  const imagePath = computed(() => {
+    const website = ad.value?.website;
+
+    if (website) {
+      const matchingWebsite = images.find((image) => image.includes(website));
+
+      if (matchingWebsite) return matchingWebsite;
+    }
+
+    return images.find((image) => image.includes('default-img')) ?? '';
+  });
 
   const getDisplayableDate = (date?: string): string => {
     if (!date) return "";
@@ -71,9 +79,9 @@
     yesterdayDate.setDate(todayDate.getDate() - 1);
     const yesterdayDateFormatted = yesterdayDate.toLocaleDateString();
     const dayBeforeYesterdayDate = new Date();
-    dayBeforeYesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    dayBeforeYesterdayDate.setDate(todayDate.getDate() - 2);
     const dayBeforeYesterdayDateFormatted =
-      yesterdayDate.toLocaleDateString();
+      dayBeforeYesterdayDate.toLocaleDateString();
 
     const dateFormat = d.toLocaleDateString();
     const timeFormat = d.toLocaleTimeString(navigator.language, {

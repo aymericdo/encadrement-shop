@@ -64,7 +64,6 @@ export default ({ mode }: { mode: string }) => {
         resolvers: [RekaUiResolver()],
       }),
     ],
-    define: { "process.env": {} },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
