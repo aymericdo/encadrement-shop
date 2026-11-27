@@ -76,13 +76,20 @@ const fetchData = (
   }
 };
 
+type RelevantAdGetters = {
+  getIsMapMode: boolean;
+  getCurrentPage: number;
+  getTotalPages: number | null;
+  getCurrentFilters: FilterState;
+};
+
 const fetchDataUntilTheEnd = (
-  getters: any,
+  getters: RelevantAdGetters,
   dispatch: Dispatch
 ) => {
   if (
     getters.getIsMapMode &&
-    getters.getCurrentPage + 1 < getters.getTotalPages
+    getters.getCurrentPage + 1 < (getters.getTotalPages ?? 0)
   ) {
     if (getters.getCurrentFilters.cityValue === 'all' &&
       getters.getCurrentPage < 5) { 

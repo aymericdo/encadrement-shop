@@ -18,10 +18,17 @@ npm run dev
 npm run build
 ```
 
+### Type-checks the project
+
+```
+npm run typecheck
+```
+
 ### Lints and fixes files
 
 ```
 npm run lint
+npm run lint:fix
 ```
 
 ### Customize configuration

@@ -38,7 +38,7 @@
               <PopoverContent
                 class="popover-content"
                 :style="{
-                  width: 'var(--radix-popover-trigger-width)',
+                  width: 'var(--reka-popover-trigger-width)',
                 }"
               >
                 <Command @update:model-value="handleSelectCity">
@@ -284,6 +284,7 @@ import {
 } from "@/shadcn/ui/select";
 import { useForm } from "vee-validate";
 import { computed, ref, toRefs, watch } from "vue";
+import type { AcceptableValue } from "reka-ui";
 
 import "@vueform/slider/themes/default.css";
 import store from "@/store";
@@ -424,8 +425,9 @@ const setCityDropdownOptions = (currentCityList: { [city: string]: CityElement }
   }, [] as { groupBy: string; options: { value: string, label: string }[] }[]);
 };
 
-const handleSelectCity = async (city: any) => {
-  hasHouse.value = city === 'all' ? true : cityList.value[city].hasHouse;
+const handleSelectCity = async (value: AcceptableValue) => {
+  const city = String(value);
+  hasHouse.value = city === 'all' ? true : cityList.value![city].hasHouse;
 
   if (form.values.house === null) {
     form.setFieldValue('house', '0');
@@ -456,6 +458,8 @@ const onSubmit = form.handleSubmit((values) => {
 </script>
 
 <style scoped lang="scss">
+@reference "../assets/index.css";
+
 .badge-count {
   @apply absolute -top-2 -left-2 flex h-5 w-5 items-center justify-center rounded-full bg-black text-sm font-medium text-white;
 }

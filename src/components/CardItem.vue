@@ -32,8 +32,8 @@
   import { toRefs } from "vue";
   import { RelevantAd } from "@/store/modules/relevantAd/interfaces";
 
-  const glob = import.meta.glob('@/assets/images/*-img.png', { eager: true })
-  const images = Object.entries(glob).map(([, value]) => (value as any).default)
+  const glob = import.meta.glob<{ default: string }>('@/assets/images/*-img.png', { eager: true })
+  const images = Object.values(glob).map((image) => image.default)
 
   const props = defineProps({
     ad: {

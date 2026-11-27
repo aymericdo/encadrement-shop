@@ -1,36 +1,23 @@
 // Plugins
 import Vue from "@vitejs/plugin-vue";
+import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import Unfonts from 'unplugin-fonts/vite'
-import Components from 'unplugin-vue-components/vite'
-import VueRouter from 'unplugin-vue-router/vite'
+import Unfonts from "unplugin-fonts/vite";
+import Components from "unplugin-vue-components/vite";
 
 // Utilities
 import { defineConfig, loadEnv } from "vite";
 import { fileURLToPath, URL } from "node:url";
 
-import autoprefixer from "autoprefixer";
-import tailwind from "tailwindcss";
+import RekaUiResolver from "reka-ui/resolver";
 
-import RadixVueResolver from 'radix-vue/resolver'
-
-export default ({ mode }: { mode: any }) => {
+export default ({ mode }: { mode: string }) => {
   process.env = Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
 
   return defineConfig({
-    css: {
-      postcss: {
-        plugins: [tailwind(), autoprefixer()],
-      },
-      preprocessorOptions: {
-        scss: {
-          api: 'modern-compiler',
-        }
-      },
-    },
     plugins: [
       Vue(),
-      VueRouter(),
+      tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
         injectRegister: "auto",
@@ -51,31 +38,30 @@ export default ({ mode }: { mode: any }) => {
       }),
       Unfonts({
         custom: {
-          families: [{
-            name: 'Garnett',
-            local: 'Garnett',
-            src: './src/assets/fonts/*.ttf',
-            transform(font) {
-              if (font.basename === 'Garnett-Bold') {
-                // update the font weight
-                font.weight = 700
-              }
-      
-              // we can also return null to skip the font
-              return font
-            }
-          }],
-          display: 'auto',
+          families: [
+            {
+              name: "Garnett",
+              local: "Garnett",
+              src: "./src/assets/fonts/*.ttf",
+              transform(font) {
+                if (font.basename === "Garnett-Bold") {
+                  font.weight = 700;
+                }
+
+                // return null to skip the font
+                return font;
+              },
+            },
+          ],
+          display: "auto",
           preload: true,
           prefetch: false,
-          injectTo: 'head-prepend',
+          injectTo: "head-prepend",
         },
       }),
       Components({
         dts: true,
-        resolvers: [
-          RadixVueResolver()
-        ]
+        resolvers: [RekaUiResolver()],
       }),
     ],
     define: { "process.env": {} },

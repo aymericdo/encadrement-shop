@@ -43,7 +43,7 @@ import {
   SliderThumb,
   SliderTrack,
   useForwardPropsEmits,
-} from "radix-vue";
+} from "reka-ui";
 import { computed } from "vue";
 
 const props = defineProps({
